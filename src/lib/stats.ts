@@ -68,3 +68,23 @@ export function aggregateForMonth(
   const prefix = `${year}-${String(month).padStart(2, "0")}-`;
   return aggregate(sessions.filter((s) => s.dayKey.startsWith(prefix)));
 }
+
+export interface YearBreakdown {
+  // Index 0 is January, 11 is December.
+  months: PeriodTotals[];
+  total: PeriodTotals;
+}
+
+// Splits a year's sessions into its 12 calendar months, plus the yearly
+// totals. The yearly averages are recomputed from all the sessions (not
+// averaged over the months), so they weigh the same way as the monthly ones.
+export function aggregateByMonth(
+  sessions: SessionForStats[],
+  year: number,
+): YearBreakdown {
+  const inYear = sessions.filter((s) => s.dayKey.startsWith(`${year}-`));
+  const months = Array.from({ length: 12 }, (_, i) =>
+    aggregateForMonth(inYear, year, i + 1),
+  );
+  return { months, total: aggregate(inYear) };
+}

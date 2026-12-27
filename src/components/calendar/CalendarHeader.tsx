@@ -17,39 +17,18 @@ import { Button } from "@/components/ui/button";
 import { UserSwitcher } from "@/components/user/UserSwitcher";
 import { ImportButton } from "./ImportButton";
 import { ExportButton } from "./ExportButton";
+import { YearStatsButton } from "./YearStatsButton";
 
 interface CalendarHeaderProps {
   monthKey: string;
   monthTotals: PeriodTotals;
-  // Only provided in December, to recap the whole year.
-  yearTotals: PeriodTotals | null;
   currentUser: UserDTO;
   users: UserDTO[];
-}
-
-function TotalsSummary({ totals }: { totals: PeriodTotals }) {
-  return (
-    <>
-      {formatDistanceTotal(totals.distanceKm)} ·{" "}
-      {formatDurationFromMinutes(totals.durationMinutes)} ·{" "}
-      {totals.averagePaceSeconds !== null && (
-        <>
-          Allure moy. {formatPaceFromSeconds(totals.averagePaceSeconds)} ·{" "}
-        </>
-      )}
-      {totals.averageHeartRate !== null && (
-        <>FC moy. {formatHeartRate(totals.averageHeartRate)} · </>
-      )}
-      {totals.sessionCount} séance
-      {totals.sessionCount > 1 ? "s" : ""}
-    </>
-  );
 }
 
 export function CalendarHeader({
   monthKey,
   monthTotals,
-  yearTotals,
   currentUser,
   users,
 }: CalendarHeaderProps) {
@@ -73,21 +52,23 @@ export function CalendarHeader({
             {monthTotals.sessionCount === 0 ? (
               <span className="italic">Aucune séance ce mois-ci</span>
             ) : (
-              <TotalsSummary totals={monthTotals} />
+              <>
+                {formatDistanceTotal(monthTotals.distanceKm)} ·{" "}
+                {formatDurationFromMinutes(monthTotals.durationMinutes)} ·{" "}
+                {monthTotals.averagePaceSeconds !== null && (
+                  <>
+                    Allure moy.{" "}
+                    {formatPaceFromSeconds(monthTotals.averagePaceSeconds)} ·{" "}
+                  </>
+                )}
+                {monthTotals.averageHeartRate !== null && (
+                  <>FC moy. {formatHeartRate(monthTotals.averageHeartRate)} · </>
+                )}
+                {monthTotals.sessionCount} séance
+                {monthTotals.sessionCount > 1 ? "s" : ""}
+              </>
             )}
           </p>
-          {yearTotals && (
-            <p className="text-sm text-muted-foreground tabular-nums">
-              <span className="font-medium text-foreground">
-                Année {monthKey.slice(0, 4)} :
-              </span>{" "}
-              {yearTotals.sessionCount === 0 ? (
-                <span className="italic">aucune séance</span>
-              ) : (
-                <TotalsSummary totals={yearTotals} />
-              )}
-            </p>
-          )}
         </div>
         <Button asChild variant="outline" size="icon" aria-label="Mois suivant">
           <Link href={`/?month=${next}`}>
@@ -104,6 +85,7 @@ export function CalendarHeader({
             </Link>
           </Button>
         )}
+        <YearStatsButton year={Number(monthKey.slice(0, 4))} />
         <ExportButton />
         <ImportButton />
         <UserSwitcher currentUser={currentUser} users={users} />
