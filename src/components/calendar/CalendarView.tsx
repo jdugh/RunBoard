@@ -1,5 +1,6 @@
 import { buildCalendarGrid } from "@/lib/date";
 import { getSessionsForRange } from "@/server/sessions";
+import { getStrengthSessionsForRange } from "@/server/strength";
 import { aggregateForMonth } from "@/lib/stats";
 import type { UserDTO } from "@/server/users";
 
@@ -18,11 +19,14 @@ export async function CalendarView({
   users,
 }: CalendarViewProps) {
   const grid = buildCalendarGrid(monthKey);
-  const sessions = await getSessionsForRange(
-    currentUser.id,
-    grid.rangeStartKey,
-    grid.rangeEndKey,
-  );
+  const [sessions, strengthSessions] = await Promise.all([
+    getSessionsForRange(currentUser.id, grid.rangeStartKey, grid.rangeEndKey),
+    getStrengthSessionsForRange(
+      currentUser.id,
+      grid.rangeStartKey,
+      grid.rangeEndKey,
+    ),
+  ]);
   const monthTotals = aggregateForMonth(sessions, grid.year, grid.month);
 
   return (
@@ -33,7 +37,11 @@ export async function CalendarView({
         currentUser={currentUser}
         users={users}
       />
-      <CalendarGrid grid={grid} sessions={sessions} />
+      <CalendarGrid
+        grid={grid}
+        sessions={sessions}
+        strengthSessions={strengthSessions}
+      />
     </div>
   );
 }

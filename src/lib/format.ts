@@ -45,3 +45,45 @@ export function runTypeLabel(runType: string, customRunType?: string | null): st
   }
   return RUN_TYPE_LABELS[runType] ?? runType;
 }
+
+export const STRENGTH_FOCUS_LABELS: Record<string, string> = {
+  UPPER_BODY: "Haut du corps",
+  LOWER_BODY: "Bas du corps",
+  CORE: "Gainage / abdos",
+  FULL_BODY: "Full body",
+  MOBILITY: "Mobilité / étirements",
+  AUTRE: "Autre",
+};
+
+// Compact labels for the calendar pill, where space is tight.
+export const STRENGTH_FOCUS_SHORT_LABELS: Record<string, string> = {
+  UPPER_BODY: "Haut",
+  LOWER_BODY: "Bas",
+  CORE: "Gainage",
+  FULL_BODY: "Full body",
+  MOBILITY: "Mobilité",
+  AUTRE: "Autre",
+};
+
+export function strengthFocusLabel(
+  focus: string,
+  customFocus?: string | null,
+  short = false,
+): string {
+  if (focus === "AUTRE" && customFocus && customFocus.trim()) {
+    return customFocus.trim();
+  }
+  const labels = short ? STRENGTH_FOCUS_SHORT_LABELS : STRENGTH_FOCUS_LABELS;
+  return labels[focus] ?? focus;
+}
+
+// "Haut du corps + Gainage / abdos" (or "Haut · Gainage" in short form).
+export function strengthFocusesLabel(
+  focuses: string[],
+  customFocus?: string | null,
+  short = false,
+): string {
+  return focuses
+    .map((f) => strengthFocusLabel(f, customFocus, short))
+    .join(short ? " · " : " + ");
+}

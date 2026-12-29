@@ -1,6 +1,7 @@
 import { WEEKDAY_LABELS, type CalendarGridModel } from "@/lib/date";
 import type { SessionDTO } from "@/server/sessions";
-import { aggregateForWeek } from "@/lib/stats";
+import type { StrengthSessionDTO } from "@/server/strength";
+import { aggregateForWeek, aggregateStrength } from "@/lib/stats";
 
 import { CalendarDayCell } from "./CalendarDayCell";
 import { WeekStatsCell } from "./WeekStatsCell";
@@ -8,16 +9,27 @@ import { WeekStatsCell } from "./WeekStatsCell";
 interface CalendarGridProps {
   grid: CalendarGridModel;
   sessions: SessionDTO[];
+  strengthSessions: StrengthSessionDTO[];
 }
 
-export function CalendarGrid({ grid, sessions }: CalendarGridProps) {
-  // Group sessions by dayKey once for O(1) lookup per cell.
-  const byDay = new Map<string, SessionDTO[]>();
-  for (const s of sessions) {
-    const arr = byDay.get(s.dayKey);
-    if (arr) arr.push(s);
-    else byDay.set(s.dayKey, [s]);
+// Groups items by dayKey once for O(1) lookup per cell.
+function groupByDay<T extends { dayKey: string }>(items: T[]): Map<string, T[]> {
+  const byDay = new Map<string, T[]>();
+  for (const item of items) {
+    const arr = byDay.get(item.dayKey);
+    if (arr) arr.push(item);
+    else byDay.set(item.dayKey, [item]);
   }
+  return byDay;
+}
+
+export function CalendarGrid({
+  grid,
+  sessions,
+  strengthSessions,
+}: CalendarGridProps) {
+  const byDay = groupByDay(sessions);
+  const strengthByDay = groupByDay(strengthSessions);
 
   // Grid layout: [week#][Mon][Tue][Wed][Thu][Fri][Sat][Sun][stats]  → 9 columns
   return (
@@ -43,9 +55,11 @@ export function CalendarGrid({ grid, sessions }: CalendarGridProps) {
       </div>
 
       {grid.weeks.map((week, weekIdx) => {
-        const totals = aggregateForWeek(
-          sessions,
-          week.days.map((d) => d.dayKey),
+        const dayKeys = week.days.map((d) => d.dayKey);
+        const totals = aggregateForWeek(sessions, dayKeys);
+        // Kept apart from the running totals on purpose.
+        const strength = aggregateStrength(
+          dayKeys.flatMap((k) => strengthByDay.get(k) ?? []),
         );
         return (
           <div
@@ -60,9 +74,10 @@ export function CalendarGrid({ grid, sessions }: CalendarGridProps) {
                 key={day.dayKey}
                 day={day}
                 sessions={byDay.get(day.dayKey) ?? []}
+                strengthSessions={strengthByDay.get(day.dayKey) ?? []}
               />
             ))}
-            <WeekStatsCell totals={totals} />
+            <WeekStatsCell totals={totals} strength={strength} />
           </div>
         );
       })}

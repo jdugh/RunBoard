@@ -19,6 +19,7 @@ model User {
   color     String? // hex color used for the avatar/accent in the UI
   createdAt DateTime         @default(now())
   sessions  RunningSession[]
+  strengthSessions StrengthSession[]
 }
 
 model RunningSession {
@@ -140,4 +141,28 @@ model SessionLap {
 
   @@unique([sessionId, lapIndex])
   @@index([sessionId])
+}
+
+// Strength / conditioning session ("renforcement musculaire"). Kept in its own
+// table, apart from RunningSession, so it can never leak into the running
+// stats (distance, pace, heart rate).
+model StrengthSession {
+  id          String   @id @default(cuid())
+  userId      String
+  date        DateTime
+  startTime   String // "HH:mm"
+  endTime     String // "HH:mm", may cross midnight like running sessions
+  // Comma-separated list of zones (SQLite has no array type), e.g.
+  // "UPPER_BODY,CORE". Values: UPPER_BODY, LOWER_BODY, CORE, FULL_BODY,
+  // MOBILITY, AUTRE.
+  focuses     String
+  customFocus String? // free label when focuses contains AUTRE
+  rpe         Int? // perceived effort 1-10
+  comment     String?
+
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([userId, date])
 }

@@ -215,3 +215,59 @@ export const exportRangeSchema = z
   });
 
 export type ExportRangeInput = z.infer<typeof exportRangeSchema>;
+
+// Strength / conditioning sessions ("renforcement musculaire").
+export const STRENGTH_FOCUSES = [
+  "UPPER_BODY",
+  "LOWER_BODY",
+  "CORE",
+  "FULL_BODY",
+  "MOBILITY",
+  "AUTRE",
+] as const;
+
+export type StrengthFocus = (typeof STRENGTH_FOCUSES)[number];
+
+export const strengthInputSchema = z
+  .object({
+    date: dayKeySchema,
+    startTime: timeSchema,
+    endTime: timeSchema,
+    focuses: z
+      .array(
+        z.enum(STRENGTH_FOCUSES, {
+          errorMap: () => ({ message: "Zone travaillée invalide" }),
+        }),
+      )
+      .min(1, "Choisissez au moins une zone"),
+    customFocus: z.string().optional(),
+    // The form sends "" when the effort is left empty.
+    rpe: z.preprocess(
+      (v) => (v === "" || v === null || v === undefined ? undefined : v),
+      z.coerce
+        .number({ invalid_type_error: "Intensité invalide" })
+        .int("L'intensité doit être un entier")
+        .min(1, "Entre 1 et 10")
+        .max(10, "Entre 1 et 10")
+        .optional(),
+    ),
+    comment: z.string().optional(),
+  })
+  .superRefine((data, ctx) => {
+    if (data.startTime === data.endTime) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ["endTime"],
+        message: "L'heure de fin doit être différente de l'heure de début",
+      });
+    }
+    if (data.focuses.includes("AUTRE") && !(data.customFocus?.trim() ?? "")) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ["customFocus"],
+        message: "Précisez la zone travaillée",
+      });
+    }
+  });
+
+export type StrengthInput = z.infer<typeof strengthInputSchema>;

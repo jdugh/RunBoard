@@ -1,16 +1,23 @@
 import type { CalendarDay } from "@/lib/date";
 import type { SessionDTO } from "@/server/sessions";
+import type { StrengthSessionDTO } from "@/server/strength";
 import { cn } from "@/lib/utils";
 
 import { AddSessionButton } from "./AddSessionButton";
 import { SessionPill } from "./SessionPill";
+import { StrengthPill } from "@/components/strength/StrengthPill";
 
 interface CalendarDayCellProps {
   day: CalendarDay;
   sessions: SessionDTO[];
+  strengthSessions: StrengthSessionDTO[];
 }
 
-export function CalendarDayCell({ day, sessions }: CalendarDayCellProps) {
+export function CalendarDayCell({
+  day,
+  sessions,
+  strengthSessions,
+}: CalendarDayCellProps) {
   return (
     <div
       className={cn(
@@ -33,6 +40,9 @@ export function CalendarDayCell({ day, sessions }: CalendarDayCellProps) {
       <div className="flex flex-col gap-1 overflow-y-auto">
         {sessions.map((s) => (
           <SessionPill key={s.id} session={s} />
+        ))}
+        {strengthSessions.map((s) => (
+          <StrengthPill key={s.id} session={s} />
         ))}
       </div>
     </div>
